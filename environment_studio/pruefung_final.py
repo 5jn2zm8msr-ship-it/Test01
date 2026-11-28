@@ -41,7 +41,7 @@ print('Pins klein x Heck: %s   x Aufbau: %s' % ([round(inter(p, HK), 3) for p in
 print('\\n=== 3. Bohrungen: Wand um das Loch (>=1,0 mm Ring) und Boden (2 mm hinter dem Lochende), Anteil Material ===')
 rows = []
 for k, (cx, sg) in W.items():
-    host = FK if cx < 0 else HK; y0, y1 = (48.5, 63.8) if sg > 0 else (-63.8, -48.5); r = 3.2
+    host = FK if cx < 0 else HK; y0, y1 = (44.0, 63.8) if sg > 0 else (-63.8, -44.0); r = 4.2
     ya, yb = (y0, 62.3) if sg > 0 else (-62.3, y1)
     ring = cyl_y(ya, yb, cx, 40.0, r+1.0) - cyl_y(ya-1, yb+1, cx, 40.0, r)
     bot = cyl_y(-2.0 + (y0 if sg > 0 else y1) + (0 if sg > 0 else 2.0), (y0 if sg > 0 else y1) + (0 if sg < 0 else 0) if False else (y0 if sg > 0 else y1), cx, 40.0, r) if False else (cyl_y(y0-2.0, y0, cx, 40.0, r) if sg > 0 else cyl_y(y1, y1+2.0, cx, 40.0, r))
@@ -63,8 +63,8 @@ for n, a, b in rows: print('%-24s Wand %5.0f %%   Boden %5.0f %%  %s' % (n, 100*
 print('\n=== 4. Alle Bohrungen im fertigen Teil frei? (Restmaterial im Loch, mm3, soll 0 sein) ===')
 res = []
 for k, (cx, sg) in W.items():
-    host = FK if cx < 0 else HK; y0, y1 = (48.5, 63.8) if sg > 0 else (-63.8, -48.5)
-    res.append(('Radachse %s' % k, inter(host, cyl_y(y0, y1, cx, 40.0, 3.2))))
+    host = FK if cx < 0 else HK; y0, y1 = (44.0, 63.8) if sg > 0 else (-63.8, -44.0)
+    res.append(('Radachse %s' % k, inter(host, cyl_y(y0, y1, cx, 40.0, 4.2))))
 for i, (y, z) in enumerate(POST):
     res.append(('Duebel %d Front' % (i+1), inter(FK, cyl_x(XJ-0.15-13, XJ-0.15, y, z, 3.1)))); res.append(('Duebel %d Heck' % (i+1), inter(HK, cyl_x(XJ+0.15, XJ+0.15+13, y, z, 3.1))))
 for i, (x, y) in enumerate(AUF):
