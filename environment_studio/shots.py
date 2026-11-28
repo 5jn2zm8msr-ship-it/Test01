@@ -6,7 +6,7 @@ d, shot, out = sys.argv[sys.argv.index('--')+1:sys.argv.index('--')+4] if '--' i
 W, H = 1600, 1200
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene
 POST = [(-74.0, 83.0), (74.0, 83.0), (-64.0, 181.0), (64.0, 181.0)]
-AUF = [(95.0, -10.0), (125.0, -10.0), (182.0, -24.0), (168.0, 55.0)]
+AUF = [(94.0, -22.0), (178.0, 54.0), (114.0, 38.0), (170.0, -22.0)]
 XJ, ZC = 33.0, 78.0
 BLACK, WHITE = 0.55, 0.95
 def mat(o, g):
@@ -36,7 +36,7 @@ elif shot == 'duebel_heck':
     lens, cam, tgt, fstop = 30, (-200, -160, 190), (XJ, 0, 118), 9.0
 elif shot == 'pins_aufbau':
     part('Karosserie_2_Heck', BLACK, limit=600000); part('Karosserie_3_Aufbau', BLACK, (0, 0, 42), limit=500000)
-    for (x, y) in AUF: cyl(1.5, 13, (x, y, ZC - 0.5), (0, 0, 0), WHITE, 16)
+    for (x, y) in AUF: cyl(1.5, 11.5, (x, y, 77.75), (0, 0, 0), WHITE, 16)
     lens, cam, tgt, fstop = 45, (205, -175, 105), (140, -5, 86), 6.0
 elif shot == 'reifen':
     wheel(0.0, True, 0.0, 500000); lens, cam, tgt, fstop = 85, (95, -255, 55), (0, -82, 5), 3.5
@@ -44,7 +44,7 @@ elif shot == 'explosion_detail':
     part('Karosserie_2_Heck', BLACK, limit=500000); part('Karosserie_3_Aufbau', BLACK, (0, 0, 70), limit=450000)
     for cx in (116.0,):
         wheel(cx, True, 0.0, 120000); wheel(cx, False, 0.0, 120000)
-    for (x, y) in AUF: cyl(1.5, 13, (x, y, ZC - 0.5), (0, 0, 0), WHITE, 16)
+    for (x, y) in AUF: cyl(1.5, 11.5, (x, y, 77.75), (0, 0, 0), WHITE, 16)
     lens, cam, tgt, fstop = 38, (380, -330, 215), (140, -5, 108), 9.0
 elif shot in ('hero_front', 'hero_heck'):
     part('Karosserie_1_Front_Kabine', BLACK); part('Karosserie_2_Heck', BLACK); part('Karosserie_3_Aufbau', BLACK)

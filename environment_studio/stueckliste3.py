@@ -13,7 +13,7 @@ ROWS = [  # (Nr, Name, Anzahl, Masse mm (Druckausrichtung), g/Stk, schwarz-Antei
  ('3', 'Aufbau: Motorrad, Käfig, Rohre', 1, '151×187×114', 250.9, 1.0, 13.4, 'wie im Auto, 4 Dübelpunkte unten', ['Karosserie_3_Aufbau']),
  ('4–7', 'Rad: Reifen schwarz + Felge weiß, EIN Teil', 4, '81×81×50', 40.9, TIRE, 2.0, 'liegend, Außenseite unten, Zapfen oben', ['Rad_VL', 'Rad_VR', 'Rad_HL', 'Rad_HR']),
  ('8–11', 'Dübel groß ⌀ 5,8 × 24 mm (weiß)', 4, '6×6×24', 0.86, 0.0, 0.14, 'stehend', ['Duebel_%d' % i for i in range(1, 5)]),
- ('12–15', 'Dübel klein ⌀ 3,0 × 13 mm (weiß)', 4, '3×3×13', 0.15, 0.0, 0.03, 'stehend', ['Pin_%d' % i for i in range(1, 5)]),
+ ('12–15', 'Dübel klein ⌀ 3,0 × 11,5 mm (weiß)', 4, '3×3×12', 0.15, 0.0, 0.03, 'stehend', ['Pin_%d' % i for i in range(1, 5)]),
 ]
 NUM = {}
 for nr, nm, cnt, bb, g, bl, h, o, parts in ROWS:

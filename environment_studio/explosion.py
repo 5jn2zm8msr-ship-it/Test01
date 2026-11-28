@@ -9,7 +9,7 @@ sc = bpy.context.scene
 import math
 ORDER = ['Karosserie_1_Front_Kabine', 'Karosserie_2_Heck', 'Karosserie_3_Aufbau', 'Rad_VL', 'Rad_VR', 'Rad_HL', 'Rad_HR'] + ['Duebel_%d' % i for i in range(1, 5)] + ['Pin_%d' % i for i in range(1, 5)]
 POST = [(-74.0, 83.0), (74.0, 83.0), (-64.0, 181.0), (64.0, 181.0)]
-AUF = [(95.0, -10.0), (125.0, -10.0), (182.0, -24.0), (168.0, 55.0)]
+AUF = [(94.0, -22.0), (178.0, 54.0), (114.0, 38.0), (170.0, -22.0)]
 XJ, ZC = 33.0, 78.0
 WH = {'Rad_VL': (-159.0, -1), 'Rad_VR': (-159.0, 1), 'Rad_HL': (116.0, -1), 'Rad_HR': (116.0, 1)}
 OFF = {'Karosserie_1_Front_Kabine': (-45, 0, 0), 'Karosserie_2_Heck': (45, 0, 0), 'Karosserie_3_Aufbau': (55, 0, 60)}
@@ -41,7 +41,7 @@ if not ASM:
         bpy.ops.mesh.primitive_cylinder_add(radius=2.9, depth=24, location=(XJ, y, z), rotation=(0, math.pi/2, 0), vertices=24); o = bpy.context.object
         o.name = 'Duebel_%d' % (i+1); mat(o, 0.95, o.name); objs[o.name] = o
         x, y2 = AUF[i]
-        bpy.ops.mesh.primitive_cylinder_add(radius=1.5, depth=13, location=(x + 45, y2, ZC + 60 - 6), vertices=16); o = bpy.context.object
+        bpy.ops.mesh.primitive_cylinder_add(radius=1.5, depth=11.5, location=(x + 45, y2, 77.75 + 60 - 6), vertices=16); o = bpy.context.object
         o.name = 'Pin_%d' % (i+1); mat(o, 0.95, o.name); objs[o.name] = o
 # Boden-Schatten
 bpy.ops.mesh.primitive_plane_add(size=40000, location=(0, 0, -0.5)); fl = bpy.context.object
