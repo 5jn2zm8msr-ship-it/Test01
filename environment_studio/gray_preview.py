@@ -16,7 +16,15 @@ for l in list(nt.links):
 if mode != 'farbe':
     bl = next(l for l in nt.links if l.to_node == bsdf and l.to_socket.name == 'Base Color'); src = bl.from_socket
     bw = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(src, bw.inputs['Color']); last = bw.outputs['Val']
-    if mode.startswith('stufen'):
+    if mode == 'stufen4a':      # Schwellen nach sRGB-Helligkeit der Textur (Median 0,30), Filament-Grautoene schwarz/dunkelgrau/hellgrau/weiss
+        gm = nt.nodes.new('ShaderNodeMath'); gm.operation = 'POWER'; gm.inputs[1].default_value = 1/2.2; nt.links.new(last, gm.inputs[0])
+        cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.interpolation = 'CONSTANT'; els = cr.color_ramp.elements
+        while len(els) < 4: els.new(0.5)
+        lin = lambda v: v**2.2
+        for e, (pos, disp) in zip(els, ((0.0, 0.10), (0.27, 0.30), (0.40, 0.55), (0.62, 0.92))):
+            e.position = pos; e.color = (lin(disp), lin(disp), lin(disp), 1)
+        nt.links.new(gm.outputs['Value'], cr.inputs['Fac']); last = cr.outputs['Color']
+    elif mode.startswith('stufen'):
         n = int(mode[-1]); cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.interpolation = 'CONSTANT'
         els = cr.color_ramp.elements
         while len(els) < n: els.new(0.5)
