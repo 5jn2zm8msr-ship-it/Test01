@@ -1,0 +1,28 @@
+{
+  "_hinweis": "Alle autospezifischen Werte. Beim Defender D130 bestimmt; beim naechsten Auto je Zeile neu ermitteln (Quelle in 'bestimmung').",
+  "auto": "Defender D130 (Beispiel)",
+  "massstab": {"faktor": 10, "breite_mm": 202.0, "bestimmung": "Realbreite / Faktor; Meshy-Mesh auf Breite skalieren, Boden z=0, Mitte x/y=0"},
+  "front_richtung": "-X",
+  "drucker": {"bett_mm": [256, 256, 256], "max_bauhoehe_mm": 250, "slicer_proxy": "PrusaSlicer 2.7.2 CLI"},
+  "filament": {"schwarz": "PLA", "weiss": "PLA", "ams": true},
+  "slicing": {"waende": 2, "infill_prozent": 3, "infill_muster": "gyroid", "schichtdicke_mm": 0.24, "stuetzen": "organic"},
+  "huelle": {"voxel_mm": 0.6, "closing_mm": 0.9, "opening_mm": 0.5, "gauss": 0.5, "ziel_dreiecke": 1000000},
+  "raeder": {
+    "achsen_x_mm": [-159.0, 116.0], "radmitte_z_mm": 40.0, "schnitt_radius_mm": 41.0, "radflaeche_y_mm": 62.4,
+    "felge_radius_mm": 24.0, "zapfen_durchmesser_mm": 8.0, "bohrung_durchmesser_mm": 8.4, "bohrung_tiefe_mm": 20.0,
+    "achssockel_durchmesser_mm": 20.0, "nabe_durchmesser_mm": 16.0, "vorlage": "VR (sauberstes, per wheel_pick.py)",
+    "bestimmung": "Kreisfit auf Reifenpunkten (|y|>80) je Achse; Raeder vergleichen (Rundlauf, Fremdmaterial)"
+  },
+  "kabine": {
+    "x_von_mm": -40.0, "trennflaeche_x_mm": 33.0, "stecker_bis_x_mm": 62.5, "boden_z_mm": 73.0, "wand_mm": 3.0, "gerade_mm": 18.0,
+    "bestimmung": "Laengsschnitt y=0: Windschutzscheibenfuss, Rueckwand, Kabinenboden; Silhouette aus Projektion entlang x"
+  },
+  "motorraum_fuellung": {"x_mm": [-215.0, -40.0], "halbbreite_mm": 84.0},
+  "ladeflaeche": {"x_ab_mm": 62.6, "halbbreite_mm": 64.0, "z_mm": [71.0, 76.5], "luecken_schliessen_mm": 6.0},
+  "aufbau": {"schnitt_z_mm": 78.0, "x_ab_mm": 62.6, "pin_punkte_xy": [[94, -22], [178, 54], [114, 38], [170, -22]], "sockel_durchmesser_mm": 9.0,
+             "bestimmung": "automatische Suche: Platte darunter, Aufbau-Material darueber, maximaler Abstand"},
+  "duebel": {"pfosten_yz": [[-74, 83], [74, 83], [-64, 181], [64, 181]], "durchmesser_mm": 5.8, "laenge_mm": 24.0, "spiel_je_seite_mm": 0.2, "tiefe_je_seite_mm": 13.0},
+  "kameras_studio": {"vorn_3_4": {"brennweite": 85}, "hinten_3_4": {"brennweite": 75}, "front": {"brennweite": 100}},
+  "windschutzscheibe_maske_xyz_mm": [-1.30, -0.60, 0.72, 1.22, 1.62],
+  "ausrichtung_druck": {"front_kabine": "auf Trennflaeche, Nase oben", "heck": "wie im Auto", "aufbau": "wie im Auto", "rad": "liegend, Aussenseite unten, Zapfen oben"}
+}
