@@ -8,7 +8,7 @@ Aus einem Felgenfoto (Frontansicht) werden in Sekunden **vier Räder mit Reifen*
 3. Optional: **KI-Tiefe einrichten** (einmalig, lokal, ~400 MB) – verbessert die Erkennung.
 
 ## Bedienung – zwei Reiter in der Seitenleiste (N)
-**Reiter „2D to 3D Rim“** – Felge aus einem Foto
+**Reiter „2D to 3D“** – Felge aus einem Foto
 1. **Felgenbild laden & bauen** (JPG/PNG, möglichst gerade von vorn)
 2. **Schnitt: Tiefe und Bombierung** – exakte Standardkurve; mittleren Punkt (Schwerpunkt) und weitere Punkte ziehen, +/− Punkt, Weich/Knick, dann **Refresh**. Versatz Mitte/Außenring unter *Aussehen* liegen als Offsets auf der Kurve
 
@@ -22,7 +22,7 @@ Getestet (headless): Blender 4.5 LTS und **5.3** (Python 3.13); Ziel: ein ZIP f�
 KI-Tiefe: onnxruntime wird je nach Python-Version gewählt (3.13: 1.22; älter: 1.19.2 universal2).
 
 ## Bearbeitbare Geometrie statt KI-Mesh (nur Blender 5.3)
-Im Reiter *2D to 3D Rim* wählst du **Ergebnis: Bearbeitbare Geometrie (SubD)** oder **KI-Mesh (Textur)**. Die bearbeitbare Variante entsteht direkt aus dem Foto:
+Im Reiter *2D to 3D* wählst du **Ergebnis: Bearbeitbare Geometrie (SubD)** oder **KI-Mesh (Textur)**. Die bearbeitbare Variante entsteht direkt aus dem Foto:
 grober Käfig (Musterspeiche = ein Sektor) + Subdivision Surface + Creases, instanziert auf die erkannte Speichenzahl. Käfigpunkte im Edit Mode ziehen,
 Creases mit Shift+E setzen; Regler *Unterteilung* und *Kantenschärfe* im Panel.
 
@@ -57,7 +57,7 @@ Siehe **ROADMAP.md** für den Stand und die nächsten Schritte.
 - Test: `/tmp/venv53/bin/python tests/car/test_car_layout.py` (Blender 5.3), Sichtprüfung: `tests/car/render_car.py`.
 
 ## Drei Methoden, eine Auswahl (ab 0.45.0)
-Reiter *2D to 3D Rim*: **1 Bild** laden, **2 Methode** wählen, **Felge erstellen**.
+Reiter *2D to 3D*: **1 Bild** laden, **2 Methode** wählen, **Felge erstellen**.
 - **Lokale KI:** KI-Mesh mit Foto-Textur, lokal und kostenlos (gut als Vorlage, schlecht bearbeitbar).
 - **Geometry Nodes:** erkennt Formen und Materialien (blank/schwarz, Diamond Cut) und baut eine bearbeitbare SubD-Felge (Blender 5.3).
 - **Meshy:** Mesh von Meshy (Cloud). Auswahl **Mit Textur (30 Credits) / Nur Mesh (20 Credits)** direkt unter der Methode; die Zahlen werden aus Modell, Remesh und Preisliste berechnet. Vor jedem Aufruf zeigt der Dialog Kosten und verlangt eine Bestätigung; dasselbe Bild mit gleichen Einstellungen kommt aus dem Cache (keine Credits). Ergebnis: sichtbare Felgen-Collection in Rad-Größe (neutrales Metall, noch ohne Farbe/Textur) und Quelle für die vier Räder.
@@ -88,7 +88,7 @@ Reiter *Package → Optionen → Felge automatisch frei vom Reifen* (Standard an
 Standard: **vorn 2,00 m, hinten 2,10 m** (Abstand der Radmitten links/rechts, Einstellung *Spurweite vorn/hinten (mm)* im Package-Reiter, 1200–2200 mm). Der Radstand bleibt 2457 mm.
 
 ## Standardmethode Meshy (ab 0.52.0)
-Die Standardmethode im Reiter *2D to 3D Rim* ist jetzt **Meshy**: Bild laden baut nichts, erst *Felge erstellen* (mit Kostenhinweis und Bestätigung) startet den Aufruf. *Lokale KI* und *Geometry Nodes* bleiben wählbar, laufen aber nur, wenn man sie ausdrücklich auswählt. Vergleichsläufe (`tests/abgleich/abgleich.py`) zeigen standardmäßig nur Foto + Meshy; mit `LOKAL=1` kommen die lokalen Spalten dazu.
+Die Standardmethode im Reiter *2D to 3D* ist jetzt **Meshy**: Bild laden baut nichts, erst *Felge erstellen* (mit Kostenhinweis und Bestätigung) startet den Aufruf. *Lokale KI* und *Geometry Nodes* bleiben wählbar, laufen aber nur, wenn man sie ausdrücklich auswählt. Vergleichsläufe (`tests/abgleich/abgleich.py`) zeigen standardmäßig nur Foto + Meshy; mit `LOKAL=1` kommen die lokalen Spalten dazu.
 
 ## Nur Meshy oder eigene Teile (ab 0.55.0)
 - **Keine Foto-Projektion mehr** (in 0.53.0 eingebaut, auf Wunsch wieder entfernt): Die Felge hat immer nur Meshys eigene Geometrie und Textur bzw. die Materialien des importierten Modells.

@@ -15,9 +15,9 @@ Credits / Lizenzen (Namensnennung):
 bl_info = {
     "name": "Rim Generator",
     "author": "Felge3D",
-    "version": (0, 59, 0),
+    "version": (0, 60, 0),
     "blender": (3, 5, 0),
-    "location": "3D-Viewport > Seitenleiste (N) > 2D to 3D Rim / Package",
+    "location": "3D-Viewport > Seitenleiste (N) > 2D to 3D / Package",
     "description": "Rim Generator: Felge aus Foto oder 3D-Datei -> 4 Räder mit Reifen und Bremsen",
     "category": "Import-Export",
 }
@@ -28,7 +28,7 @@ import os
 
 import bpy
 import numpy as np
-from bpy.props import (BoolProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty,
+from bpy.props import (BoolProperty, CollectionProperty, EnumProperty, FloatProperty, FloatVectorProperty, IntProperty,
                        PointerProperty, StringProperty)
 from bpy.types import AddonPreferences, Operator, Panel, PropertyGroup
 from bpy_extras.io_utils import ExportHelper, ImportHelper
@@ -188,7 +188,7 @@ class Felge3DSettings(PropertyGroup):
         ("NO", "Nein – nur Felge", "Äußersten deutlichen Kreis als Felge nehmen"),
     ])
     source: EnumProperty(name="Felge", default="GENERATED", items=[
-        ("GENERATED", "Meshy-Felge", "Die Felge aus dem Reiter ‚2D to 3D Rim‘ (Methode Meshy) verwenden"),
+        ("GENERATED", "Meshy-Felge", "Die Felge aus dem Reiter ‚2D to 3D‘ (Methode Meshy) verwenden"),
         ("COLLECTION", "Eigene Felge", "Eine beliebige Felge aus einer Collection der Szene wählen (z.B. importierte FBX)"),
     ])
     fbx_collection: PointerProperty(name="Collection", type=bpy.types.Collection,
@@ -1005,21 +1005,52 @@ def show_in_image_editor(context, img):
 
 
 # ============================================================ Operatoren
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".bmp", ".tif", ".tiff")
+IMAGE_GLOB = ";".join("*" + e for e in IMAGE_EXT)
+
+
 class FELGE3D_OT_import_image(Operator, ImportHelper):
-    """Felgenfoto (Frontansicht) laden und sofort als 3D-Felge in einer neuen Collection erzeugen"""
+    """Felgenfoto (Frontansicht) laden – per Dateiauswahl (nur Bilder) oder Drag & Drop ins 3D-Fenster"""
     bl_idname = "felge3d.import_image"
     bl_label = "Felgenbild laden & bauen"
     bl_options = {"REGISTER", "UNDO"}
 
-    filter_glob: StringProperty(default="*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.tif;*.tiff", options={"HIDDEN"})
+    filter_glob: StringProperty(default=IMAGE_GLOB, options={"HIDDEN"})
+    filter_image: BoolProperty(default=True, options={"HIDDEN", "SKIP_SAVE"})       # Dateiauswahl zeigt nur Bilder (und Ordner)
+    filter_folder: BoolProperty(default=True, options={"HIDDEN", "SKIP_SAVE"})
+    directory: StringProperty(subtype="DIR_PATH", options={"HIDDEN", "SKIP_SAVE"})   # Drag & Drop mehrerer Dateien
+    files: CollectionProperty(type=bpy.types.OperatorFileListElement, options={"HIDDEN", "SKIP_SAVE"})
+
+    def invoke(self, context, event):
+        if self.filepath or len(self.files):           # per Drag & Drop abgelegt: kein Dateidialog
+            return self.execute(context)
+        context.window_manager.fileselect_add(self)
+        return {"RUNNING_MODAL"}
 
     def execute(self, context):
         s = context.scene.felge3d
+        if not _show_local() and s.method != "MESHY":
+            s.method = "MESHY"                          # Standardweg: nur Meshy (lokale Methoden nur mit Entwickler-Einstellung)
+        paths = [os.path.join(self.directory, f.name) for f in self.files] if len(self.files) else [self.filepath]
+        paths = [q for q in paths if q and q.lower().endswith(IMAGE_EXT)]
+        if not paths:
+            self.report({"ERROR"}, "Keine Bilddatei (jpg, png, webp, avif, bmp, tif).")
+            return {"CANCELLED"}
         try:
-            img = bpy.data.images.load(self.filepath, check_existing=True)
+            img = bpy.data.images.load(paths[0], check_existing=True)
         except RuntimeError as e:
             self.report({"ERROR"}, "Bild nicht lesbar: %s" % e)
             return {"CANCELLED"}
+        if len(paths) > 1:                              # mehrere Bilder abgelegt: weitere Ansichten für Meshy (max. 3 insgesamt)
+            extra = []
+            for q in paths[1:3]:
+                try:
+                    extra.append(bpy.data.images.load(q, check_existing=True))
+                except RuntimeError:
+                    pass
+            s.meshy_image2 = extra[0] if len(extra) > 0 else None
+            s.meshy_image3 = extra[1] if len(extra) > 1 else None
+            s.meshy_views = 1 + len(extra)
         s.image = img
         s.mask_image = None
         try:                                    # neue Felge = neue, mathematisch exakte Standardkurve
@@ -1380,11 +1411,11 @@ class FELGE3D_OT_diamond_preview(Operator):
 
 
 class FELGE3D_PT_main(Panel):
-    bl_label = "2D to 3D Rim"
+    bl_label = "2D to 3D"
     bl_idname = "FELGE3D_PT_main"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
 
     def draw(self, context):
         s = context.scene.felge3d
@@ -1396,21 +1427,24 @@ class FELGE3D_PT_main(Panel):
         col.operator("felge3d.import_image", text="Bild laden", icon="FILE_IMAGE")
         if s.image:
             box.label(text=s.image.name, icon="CHECKMARK")
-        box = L.box()
-        box.label(text="2  Methode", icon="MOD_BUILD")
-        box.prop(s, "method", expand=True)
-        info = {"AI": "KI-Mesh mit Foto-Textur, lokal (veraltet).",
-                "SUBD": "Erkennt Formen und Materialien (veraltet).",
-                "OWN": "Eigene 3D-Felge (FBX, OBJ, glTF) – ohne Meshy.",
-                "MESHY": "Mesh von Meshy (Cloud, kostet Credits)."}.get(s.method, "")
-        box.label(text=info)
-        if s.method == "OWN":
+        else:
+            box.label(text="oder Bild ins 3D-Fenster ziehen (Drag & Drop)", icon="INFO")
+
+        local = _show_local()                           # Methodenwahl nur mit Entwickler-Einstellung (Preferences)
+        if local:
+            box = L.box()
+            box.label(text="Methode (Entwickler)", icon="MOD_BUILD")
+            box.prop(s, "method", expand=True)
+        meth = s.method if local else "MESHY"
+        if meth == "OWN":
             box.prop(s, "fbx_collection", text="")
             if s.fbx_info and s.fbx_collection:
                 box.label(text=s.fbx_info, icon="INFO")
-        if s.method == "SUBD" and not paramui.PARAM_OK:
+        if meth == "SUBD" and not paramui.PARAM_OK:
             box.label(text="Braucht Blender 5.3 oder neuer.", icon="ERROR")
-        if s.method == "MESHY":
+        if meth == "MESHY":
+            box = L.box()
+            box.label(text="2  Meshy", icon="MOD_BUILD")
             bb = box.box()
             n_img = 1 + len(meshy_extra_images(s))
             row_ = bb.row(align=True)
@@ -1435,11 +1469,11 @@ class FELGE3D_PT_main(Panel):
                 box.label(text="Kein Meshy-Key: Preferences → Add-ons → Rim Generator", icon="INFO")
         row = L.row()
         row.scale_y = 1.7
-        row.enabled = ((bool(s.image) and (s.method != "MESHY" or bool(cloud_key("MESHY")))) or s.method == "OWN") and (s.method != "SUBD" or paramui.PARAM_OK)
-        row.operator("felge3d.create_rim", text="3D-Felge importieren…" if s.method == "OWN" else "Felge erstellen", icon="IMPORT" if s.method == "OWN" else "MESH_DATA")
-        if s.method == "MESHY" and s.get("cloud_status"):
+        row.enabled = ((bool(s.image) and (meth != "MESHY" or bool(cloud_key("MESHY")))) or meth == "OWN") and (meth != "SUBD" or paramui.PARAM_OK)
+        row.operator("felge3d.create_rim", text="3D-Felge importieren…" if meth == "OWN" else "Felge erstellen", icon="IMPORT" if meth == "OWN" else "MESH_DATA")
+        if meth == "MESHY" and s.get("cloud_status"):
             L.label(text=s["cloud_status"])
-        if paramui.PARAM_OK and s.result_mode == "EDIT" and s.method == "SUBD":
+        if paramui.PARAM_OK and s.result_mode == "EDIT" and meth == "SUBD":
             row = L.row(align=True)
             row.prop(s, "diamond_threshold", slider=True)
             row.operator("felge3d.diamond_preview", text="", icon="HIDE_OFF")
@@ -1451,7 +1485,7 @@ class FELGE3D_PT_section(Panel):
     bl_label = "Schnitt: Tiefe und Bombierung (KI-Mesh)"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1490,7 +1524,7 @@ class FELGE3D_PT_shape(Panel):
     bl_label = "Felge: Maße & Form"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1516,7 +1550,7 @@ class FELGE3D_PT_check(Panel):
     bl_label = "Erkennung & Prüfung"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1541,7 +1575,7 @@ class FELGE3D_PT_look(Panel):
     bl_label = "Aussehen"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1563,7 +1597,7 @@ class FELGE3D_PT_ai(Panel):
     bl_label = "KI-Relief (optional)"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1590,7 +1624,7 @@ class FELGE3D_PT_dims(Panel):
     bl_label = "Form & Details"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1614,7 +1648,7 @@ class FELGE3D_PT_detect(Panel):
     bl_label = "Erkennung (Feinabstimmung)"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1664,7 +1698,7 @@ class FELGE3D_PT_update(Panel):
     bl_idname = "FELGE3D_PT_update"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
 
     def draw(self, context):
         L = self.layout
@@ -1689,7 +1723,7 @@ class FELGE3D_PT_advanced(Panel):
     bl_label = "Erweitert"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -1987,7 +2021,7 @@ def build_car(context, s, c):
             raise RuntimeError("Methode Meshy: erst die Felge erzeugen (‚Felge erstellen‘). Oder unter ‚Felge‘ eine eigene Collection wählen / "
                                "‚3D-Felge importieren‘.")
     elif not s.image:
-        raise RuntimeError("Im Reiter ‚2D to 3D Rim‘ zuerst ein Felgenbild laden – oder unter ‚Felge‘ eine eigene Collection wählen.")
+        raise RuntimeError("Im Reiter ‚2D to 3D‘ zuerst ein Felgenbild laden – oder unter ‚Felge‘ eine eigene Collection wählen.")
     if context.object and context.object.mode != "OBJECT":
         try:
             bpy.ops.object.mode_set(mode="OBJECT")
@@ -2485,7 +2519,7 @@ class FELGE3D_PT_cloud(Panel):
     bl_label = "Meshy"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -2732,6 +2766,8 @@ class FELGE3D_OT_create_rim(Operator):
         if not s.image:
             self.report({"ERROR"}, "Erst ein Felgenbild laden.")
             return {"CANCELLED"}
+        if not _show_local() and s.method != "MESHY":
+            s.method = "MESHY"                           # Standardweg: nur Meshy
         if s.method == "OWN":
             return bpy.ops.felge3d.import_fbx("INVOKE_DEFAULT")                 # eigene 3D-Felge laden (Dateiauswahl)
         if s.method == "MESHY":                          # Kostenhinweis, Guthaben, Bestätigung: Dialog der Cloud-Erzeugung
@@ -2992,10 +3028,10 @@ class FELGE3D_PT_pkg(Panel):
             ready = bool(_fbx_meshes(s))
         elif s.method == "MESHY":
             ready = bool(_fbx_meshes(s))
-            box.label(text=("Felge von Meshy" if ready else "Meshy-Felge fehlt: im Reiter ‚2D to 3D Rim‘ erzeugen"),
+            box.label(text=("Felge von Meshy" if ready else "Meshy-Felge fehlt: im Reiter ‚2D to 3D‘ erzeugen"),
                       icon="CHECKMARK" if ready else "ERROR")
         else:
-            box.label(text=(s.image.name if s.image else "Noch kein Felgenbild (Reiter ‚2D to 3D Rim‘)"),
+            box.label(text=(s.image.name if s.image else "Noch kein Felgenbild (Reiter ‚2D to 3D‘)"),
                       icon="IMAGE_DATA")
             box.label(text="Methode: " + ("Lokale KI" if s.method == "AI" else "Geometry Nodes"))
             ready = bool(s.image)
@@ -3161,6 +3197,20 @@ classes = (
     FELGE3D_PT_car_extra,
     FELGE3D_PT_update_pkg,
 )
+
+
+if hasattr(bpy.types, "FileHandler"):                  # Drag & Drop von Bildern ins 3D-Fenster (Blender 4.1+)
+    class FELGE3D_FH_image(bpy.types.FileHandler):
+        bl_idname = "FELGE3D_FH_image"
+        bl_label = "Rim Generator: Felgenbild"
+        bl_import_operator = "felge3d.import_image"
+        bl_file_extensions = ";".join(IMAGE_EXT)
+
+        @classmethod
+        def poll_drop(cls, context):
+            return context.area is not None and context.area.type == "VIEW_3D"
+
+    classes = classes + (FELGE3D_FH_image,)
 
 
 def register():

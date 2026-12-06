@@ -63,6 +63,12 @@ Teller-Kurve, Nabenmitte, Spiegelungen, Käfig entlang der Speiche, Abgleich-Bil
 - Tests: `tests/car/test_car_layout.py` (Blender 5.3, 38 Prüfungen: Lage, Achse, Anker verschieben, Update, eigener Reifen inkl. 19→21 Zoll, gewählter Empty), Sichtprüfung `tests/car/render_car.py`.
 - Annahme: „Zentrum des Vorderreifens in X und Z“ = Mitte der Vorderachse auf der Fahrzeugmitte (Y des Empties = Fahrzeugmittellinie). Die Panel-Oberfläche selbst (Zeichnen der Felder) ist nur im laufenden Blender prüfbar und wurde hier nicht im GUI getestet.
 
+## Reiter „2D to 3D“, nur Meshy, Drag & Drop (06.12., Version 0.60.0)
+- Reiter von „2D to 3D Rim“ in „2D to 3D“ umbenannt.
+- „Bild laden“: Dateiauswahl zeigt nur Bilder und Ordner (jpg, png, webp, avif, bmp, tif). Bilder lassen sich per Drag & Drop ins 3D-Fenster ziehen (Blender 4.1+, FileHandler); mehrere Bilder auf einmal = Hauptbild + bis zu zwei weitere Meshy-Ansichten.
+- Methodenwahl entfernt: nur noch Meshy (Textur-Modus, Bildfelder, Kostenanzeige bleiben). Lokale Methoden und „Eigene Felge“ nur noch mit der Entwickler-Einstellung in den Preferences; eine eigene Felge wählt man weiterhin im Reiter Package.
+- Tests: tests/car 124, methods 47, cloud 15 + 41 ohne Fehler.
+
 ## Reifenform des Originals + Advanced Settings (06.12., Version 0.59.0)
 - Mitgelieferter und eigener Reifen: Standard „Reifenform des Originals behalten“. Der Reifen wird radial gleichmäßig so skaliert, dass der Wulst innen auf dem Felgenradius (Zoll) sitzt; Lauffläche und Querschnitt bleiben wie im Download, der Außendurchmesser ist je Reifen individuell (vorher: alle auf denselben Nenn-Außendurchmesser gestreckt). Option aus = alte Abbildung.
 - Reifenbreite (mm) wirkt jetzt nur axial (Y): Außendurchmesser und Anker-Höhe bleiben (auch beim generierten Reifen; die Flankenhöhe richtet sich nach der Standardbreite der Achse).

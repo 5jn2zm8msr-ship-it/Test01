@@ -9,7 +9,7 @@ stimmt die Speichenzahl nicht); sehr feine Speichen/Netzfelgen (BBS); Fusion nic
 gleich gut (3, 6, 8, 10 schwach).
 
 ## Erledigt (0.25–0.27)
-- Aufteilung in zwei Reiter (2D to 3D Rim | Package); Package nimmt die generierte Felge oder per Picker eine Collection
+- Aufteilung in zwei Reiter (2D to 3D | Package); Package nimmt die generierte Felge oder per Picker eine Collection
 - Schnittkurve mit Handles (Tiefe/Bombierung des Tellers) + Refresh
 - Bremsen 0.28: echtes 3D – innenbelüftete Scheibe (2 Reibringe + 36 gebogene Stege), Topf mit Schulter, Sattel aus Außenplatte
   (Umriss aus dem Foto) + Innenplatte + Brücke + 2 Bremsbeläge + 2 Torx-Schrauben + Entlüfter; Foto nur als Textur,

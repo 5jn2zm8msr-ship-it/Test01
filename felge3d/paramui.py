@@ -641,7 +641,7 @@ class FELGE3D_PT_param(Panel):
     bl_label = "Parametrische Felge"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
 
     def draw(self, context):
@@ -698,7 +698,7 @@ class FELGE3D_PT_param_template(Panel):
     bl_label = "Musterspeiche bearbeiten"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_param"
 
     @classmethod
@@ -724,7 +724,7 @@ class FELGE3D_PT_param_curves(Panel):
     bl_label = "Speichenform (Kurven)"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_param"
     bl_options = {"DEFAULT_CLOSED"}
 
@@ -746,7 +746,7 @@ class FELGE3D_PT_rims(Panel):
     bl_label = "Felgen vergleichen"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
-    bl_category = "2D to 3D Rim"
+    bl_category = "2D to 3D"
     bl_parent_id = "FELGE3D_PT_main"
 
     @classmethod
