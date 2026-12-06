@@ -63,6 +63,12 @@ Teller-Kurve, Nabenmitte, Spiegelungen, Käfig entlang der Speiche, Abgleich-Bil
 - Tests: `tests/car/test_car_layout.py` (Blender 5.3, 38 Prüfungen: Lage, Achse, Anker verschieben, Update, eigener Reifen inkl. 19→21 Zoll, gewählter Empty), Sichtprüfung `tests/car/render_car.py`.
 - Annahme: „Zentrum des Vorderreifens in X und Z“ = Mitte der Vorderachse auf der Fahrzeugmitte (Y des Empties = Fahrzeugmittellinie). Die Panel-Oberfläche selbst (Zeichnen der Felder) ist nur im laufenden Blender prüfbar und wurde hier nicht im GUI getestet.
 
+## Reifenform des Originals + Advanced Settings (06.12., Version 0.59.0)
+- Mitgelieferter und eigener Reifen: Standard „Reifenform des Originals behalten“. Der Reifen wird radial gleichmäßig so skaliert, dass der Wulst innen auf dem Felgenradius (Zoll) sitzt; Lauffläche und Querschnitt bleiben wie im Download, der Außendurchmesser ist je Reifen individuell (vorher: alle auf denselben Nenn-Außendurchmesser gestreckt). Option aus = alte Abbildung.
+- Reifenbreite (mm) wirkt jetzt nur axial (Y): Außendurchmesser und Anker-Höhe bleiben (auch beim generierten Reifen; die Flankenhöhe richtet sich nach der Standardbreite der Achse).
+- Package-Reiter: „Achsen: Felge und Reifen“ und „Reifen: Profil, Textur, Decals“ liegen unter dem Unterpanel „Advanced Settings“.
+- Tests: tests/car (124 OK), tests/methods (47), tests/cloud (15 + 41), alle ohne Fehler.
+
 ## Bremsengröße = GT3 RS (27.11., Version 0.58.0)
 - Auf Wunsch des Nutzers: Startwerte wieder die des Porsche 911 GT3 RS (Stahlscheiben 408/380 mm, Dicke 36/30 mm; PCCB 410/390 mm). Quellen: Porsche-Pressemappe zum 992 GT3 (408 mm Stahl vorn, PCCB 410/390 mm); Dicke hinten 30 mm laut Ersatzteil-Listing; Dicke vorn 36 mm aus früheren Datenblattwerten, nicht erneut belegt.
 - Die Verkleinerungen aus 0.56/0.57 (379/353, 341/318 mm) sind damit zurückgenommen; Skalierung mit der Felgengröße (Bezug 20"/21") bleibt.

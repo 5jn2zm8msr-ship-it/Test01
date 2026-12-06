@@ -218,10 +218,19 @@ def tire_fit(objs, flip=False):
                 r_out=float(np.percentile(rho, 99.95)), r_in=float(np.percentile(rho, 0.05)), n_points=int(len(P)))
 
 
-def bake_tire(objs, tf, r_rim, R_out, width, sgn, name, rot_deg=0.0):
+def tire_ratio(tf):
+    """Maßstab-unabhängige Höhe des Original-Reifens: Außenradius / Wulstradius."""
+    return tf["r_out"] / max(tf["r_in"], 1e-9)
+
+
+def bake_tire(objs, tf, r_rim, R_out, width, sgn, name, rot_deg=0.0, keep_shape=False):
     """
-    Reifen in Radkoordinaten backen und an die Zielgröße anpassen: der Radius wird linear zwischen Wulstsitz (r_in -> r_rim, Felgenradius)
-    und Lauffläche (r_out -> R_out) abgebildet, die Breite auf `width`. sgn = -1: Rad um die Hochachse gedreht (Außenseite nach -X).
+    Reifen in Radkoordinaten backen und an die Zielgröße anpassen. sgn = -1: Rad um die Hochachse gedreht (Außenseite nach -X).
+    keep_shape=False: der Radius wird linear zwischen Wulstsitz (r_in -> r_rim, Felgenradius) und Lauffläche (r_out -> R_out)
+    abgebildet, die Breite auf `width` (Querschnitt wird dabei gestreckt/gestaucht).
+    keep_shape=True: radial gleichmäßig skaliert, bis der Wulst auf dem Felgenradius sitzt (r_in -> r_rim); Lauffläche und Querschnitt
+    behalten die Form des Originals (Außendurchmesser individuell je Reifen, R_out wird ignoriert). Die Breite folgt `width`, wirkt aber
+    nur axial (Y).
     Gibt Liste (label, mesh) zurück.
     """
     T = np.eye(4)
@@ -229,6 +238,7 @@ def bake_tire(objs, tf, r_rim, R_out, width, sgn, name, rot_deg=0.0):
     T[:3, 3] = -tf["R"] @ tf["center"] - np.array([tf["t_mid"], 0.0, 0.0])
     k = (R_out - r_rim) / max(tf["r_out"] - tf["r_in"], 1e-9)
     sx = width / max(tf["width"], 1e-9)
+    s_r = r_rim / max(tf["r_in"], 1e-9)           # keep_shape: radial gleichmäßig skaliert, Wulst auf den Felgenradius
     th = np.radians(rot_deg)
     c_, s_ = np.cos(th), np.sin(th)
     out = []
@@ -244,7 +254,7 @@ def bake_tire(objs, tf, r_rim, R_out, width, sgn, name, rot_deg=0.0):
         co = co.reshape(-1, 3)
         x, y, z = co[:, 0].copy(), co[:, 1].copy(), co[:, 2].copy()
         rho = np.hypot(y, z)
-        new = r_rim + (rho - tf["r_in"]) * k
+        new = rho * s_r if keep_shape else r_rim + (rho - tf["r_in"]) * k
         f = np.where(rho > 1e-9, new / np.maximum(rho, 1e-9), 1.0)
         y, z = y * f, z * f
         y, z = y * c_ - z * s_, y * s_ + z * c_

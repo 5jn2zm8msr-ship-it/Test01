@@ -15,7 +15,7 @@ Credits / Lizenzen (Namensnennung):
 bl_info = {
     "name": "Rim Generator",
     "author": "Felge3D",
-    "version": (0, 58, 0),
+    "version": (0, 59, 0),
     "blender": (3, 5, 0),
     "location": "3D-Viewport > Seitenleiste (N) > 2D to 3D Rim / Package",
     "description": "Rim Generator: Felge aus Foto oder 3D-Datei -> 4 Räder mit Reifen und Bremsen",
@@ -1794,6 +1794,11 @@ class Felge3DCar(PropertyGroup):
     brake_own_rotation: FloatProperty(name="Bremse drehen (Grad)", default=0, min=-180, max=180,
                                       description="Dreht die eigene Bremse um die Radachse (Lage des Sattels)")
     brake_own_scale: FloatProperty(name="Bremse Größe ×", default=1.0, min=0.5, max=1.5, description="Feinkorrektur der Größe der eigenen Bremse")
+    tire_keep_shape: BoolProperty(
+        name="Reifenform des Originals behalten", default=True,
+        description="An: Lauffläche und Querschnitt bleiben wie im Original, der Reifen wird nur so skaliert, dass sein Wulst innen auf der Felge sitzt "
+                    "(Außendurchmesser also individuell je Reifen; der Querschnitt im Achsen-Reiter wird nicht benutzt). Die Reifenbreite wirkt nur in Y. "
+                    "Aus: Reifen wird auf den Außendurchmesser aus Breite/Querschnitt gestreckt")
     tire_collection: PointerProperty(name="Collection", type=bpy.types.Collection,
                                      description="Collection mit dem Reifen (Meshes); Achse, Mitte und Größe werden erkannt")
     tire_info: StringProperty(default="")
@@ -2024,7 +2029,7 @@ def build_car(context, s, c):
     axles = {}
     off = c.rim_offset / 1000.0                          # Felge in Achsrichtung nach außen (damit der Reifen sie nicht abschneidet)
     for front in (True, False):
-        d = car.wheel_dims(c, front)
+        d = car.wheel_dims(c, front, fbx.tire_ratio(tire_fit) if (tire_fit is not None and c.tire_keep_shape) else None)
         x_m = max(-d["b"] * 0.5, min(d["et"], d["rim_out"] - 0.045))
         r_well = d["r_rim"] - 0.027
         if use_fbx:
@@ -2111,7 +2116,7 @@ def build_car(context, s, c):
                     paramui.attach_modifiers(ob, item[2][0], item[2][1])
 
             if tire_fit is not None:                                 # eigener Reifen: an Zoll, Breite und Höhe angepasst
-                for label, me_t in fbx.bake_tire(tire_meshes, tire_fit, d["r_rim"], d["R"], d["W"], sgn, "Reifen " + name, c.tire_own_rotation + rot_extra):
+                for label, me_t in fbx.bake_tire(tire_meshes, tire_fit, d["r_rim"], d["R"], d["W"], sgn, "Reifen " + name, c.tire_own_rotation + rot_extra, bool(c.tire_keep_shape)):
                     ob = bpy.data.objects.new("%s %s" % (label, name), me_t)
                     ob["felge3d_part"] = "tyre"
                     ob.parent = parent
@@ -2909,12 +2914,25 @@ class FELGE3D_OT_car_reset(Operator):
         return {"FINISHED"}
 
 
+class FELGE3D_PT_car_adv(Panel):
+    bl_label = "Advanced Settings"
+    bl_idname = "FELGE3D_PT_car_adv"
+    bl_space_type = "VIEW_3D"
+    bl_region_type = "UI"
+    bl_category = "Package"
+    bl_parent_id = "FELGE3D_PT_pkg"
+    bl_options = {"DEFAULT_CLOSED"}
+
+    def draw(self, context):
+        self.layout.label(text="Achsen (Felge/Reifen) und Reifen (Profil, Textur, Decals)", icon="PREFERENCES")
+
+
 class FELGE3D_PT_car_axle(Panel):
     bl_label = "Achsen: Felge und Reifen"
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Package"
-    bl_parent_id = "FELGE3D_PT_pkg"
+    bl_parent_id = "FELGE3D_PT_car_adv"
     bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
@@ -2934,7 +2952,7 @@ class FELGE3D_PT_car_extra(Panel):
     bl_space_type = "VIEW_3D"
     bl_region_type = "UI"
     bl_category = "Package"
-    bl_parent_id = "FELGE3D_PT_pkg"
+    bl_parent_id = "FELGE3D_PT_car_adv"
     bl_options = {"DEFAULT_CLOSED"}
 
     def draw(self, context):
@@ -2990,13 +3008,14 @@ class FELGE3D_PT_pkg(Panel):
             t_ = assets.tyre_entry(c.tire_bundled)
             tire_ready = t_ is not None
             if t_ is not None:
-                tb.label(text="Mitgeliefert, passt sich an Zoll und Reifenmaße an.", icon="CHECKMARK")
+                tb.label(text="Mitgeliefert: Wulst passt sich der Zollgröße an, Lauffläche bleibt original.", icon="CHECKMARK")
                 tb.label(text="„%s“ von %s, %s" % (t_.get("titel", t_["name"]), t_.get("autor", "?"), t_.get("lizenz", "?")), icon="HEART")
             else:
                 tb.label(text="Kein mitgelieferter Reifen gefunden.", icon="ERROR")
             row_ = tb.row(align=True)
             row_.prop(c, "tire_own_flip", toggle=True)
             row_.prop(c, "tire_own_rotation", text="")
+            tb.prop(c, "tire_keep_shape")
         if c.tire_source == "COLLECTION":
             tb.prop(c, "tire_collection", text="")
             tb.operator("felge3d.import_tire", icon="IMPORT")
@@ -3006,7 +3025,9 @@ class FELGE3D_PT_pkg(Panel):
             row_.prop(c, "tire_own_flip", toggle=True)
             row_.prop(c, "tire_own_rotation", text="")
             tire_ready = bool(_tire_meshes(c))
-            tb.label(text="Wird an Zoll, Breite und Querschnitt (Achsen-Reiter) angepasst.")
+            tb.prop(c, "tire_keep_shape")
+            tb.label(text=("Wulst an Zoll, Lauffläche/Außendurchmesser wie im Original; Breite nur in Y." if c.tire_keep_shape
+                           else "Wird an Zoll, Breite und Querschnitt (Achsen-Reiter) angepasst."))
         bk = L.box()
         bk.label(text="Bremse", icon="MESH_CYLINDER")
         bk.prop(c, "brake_source", expand=True)
@@ -3135,6 +3156,7 @@ classes = (
     # Reiter 2: Package
     FELGE3D_PT_pkg,
     FELGE3D_PT_pkg_opts,
+    FELGE3D_PT_car_adv,
     FELGE3D_PT_car_axle,
     FELGE3D_PT_car_extra,
     FELGE3D_PT_update_pkg,

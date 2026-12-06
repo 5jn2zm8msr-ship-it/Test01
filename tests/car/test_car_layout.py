@@ -169,6 +169,14 @@ check("Anker-Z folgt der Zollgröße (Boden bei 0)", abs(anchor.location.z - d19
 c.front_rim = 20
 bpy.ops.felge3d.car_update()
 
+def own_dims(front, bundled=True):
+    """Maße mit Reifenform des Originals (Standard): Wulst = Felgenradius, Außenradius folgt dem Reifen selbst, Breite = Einstellung."""
+    t_ = felge3d.assets.tyre_entry(c.tire_bundled) if bundled else None
+    flip_ = bool(c.tire_own_flip) != bool(t_.get("standard_umdrehen", False) if t_ else False)
+    tf_ = felge3d.fbx.tire_fit(felge3d._tire_meshes(c), flip_)
+    return carmod.wheel_dims(c, front, felge3d.fbx.tire_ratio(tf_))
+
+
 # Mitgelieferter Reifen (assets/reifen): einmal importiert, Textur bleibt, Größe passt sich an
 c.tire_source = "COLLECTION"
 c.tire_collection = None
@@ -176,7 +184,8 @@ c.tire_source = "BUNDLED"
 check("mitgelieferte Reifen in der Liste", len(felge3d.assets.tyre_list()) >= 1 and c.tire_bundled == felge3d.assets.tyre_list()[0]["id"], c.tire_bundled)
 r_ = bpy.ops.felge3d.car_update()
 check("Update mit mitgeliefertem Reifen", r_ == {"FINISHED"})
-dB = carmod.wheel_dims(c, True)
+check("Reifenform des Originals behalten ist Standard", c.tire_keep_shape is True)
+dB = own_dims(True)
 def tyre_parts(side):
     """Alle Reifenteile eines Rads (mitgelieferte Reifen bestehen aus mehreren Teilen: Lauffläche, Flanke/Schrift)."""
     return [o for o in bpy.data.collections[carmod.COLL_NAME].all_objects if o.get("felge3d_part") == "tyre" and o.name.endswith(side)]
@@ -199,7 +208,7 @@ tb_ = [o.name for o in tyre_parts("Vorne links")]
 check("mitgelieferter Reifen am Rad (alle Teile)", len(tb_) >= 1 and tyre_textured("Vorne links"), str(tb_))
 vB = tyre_pts("Vorne links")
 roB, wdB = np.hypot(vB[:, 1], vB[:, 2]).max(), vB[:, 0].max() - vB[:, 0].min()
-check("mitgelieferter Reifen: Radius und Breite = Reifenmaße", abs(roB - dB["R"]) < 0.004 and abs(wdB - dB["W"]) < 0.004, "%.3f/%.3f %.3f/%.3f" % (roB, dB["R"], wdB, dB["W"]))
+check("mitgelieferter Reifen: Radius und Breite = Form des Originals (gleichmäßig skaliert)", abs(roB - dB["R"]) < 0.004 and abs(wdB - dB["W"]) < 0.004, "%.3f/%.3f %.3f/%.3f" % (roB, dB["R"], wdB, dB["W"]))
 check("mitgelieferter Reifen: Wulst sitzt auf dem Felgenradius", abs(np.hypot(vB[:, 1], vB[:, 2]).min() - dB["r_rim"]) < 0.004, "%.3f / %.3f" % (np.hypot(vB[:, 1], vB[:, 2]).min(), dB["r_rim"]))
 check("mitgelieferter Reifen: Textur bleibt erhalten", tyre_textured("Vorne links"))
 te_ = felge3d.assets.tyre_entry("pzero_gt")
@@ -210,13 +219,23 @@ check("Standard-Drehung des Reifens (P ZERO oben): -90°", abs(te_["standard_dre
 check("mitgelieferter Reifen: nur ein Import (Collection einmalig)", len([x for x in bpy.data.collections if x.name.startswith(felge3d.assets.PREFIX)]) == 1)
 check("alle vier Räder mit dem mitgelieferten (texturierten) Reifen", all(tyre_textured(n_) for n_ in ("Vorne links", "Vorne rechts", "Hinten links", "Hinten rechts")))
 check("Standardreifen = Pirelli P Zero (Sport), vier Reifen zur Auswahl (+ GT)", c.tire_bundled == "pzero_sport" and {"pzero_sport", "pzero_trofeo_r", "advan_drift", "f1_slick"} <= {t["id"] for t in felge3d.assets.tyre_list()})
+outer_ = {"pzero_sport": roB}
 for tid_ in ("pzero_trofeo_r", "advan_drift", "f1_slick"):                                       # jeder Reifen passt sich Zoll und Maßen an
     c.tire_bundled = tid_
     bpy.ops.felge3d.car_update()
+    dB = own_dims(True)
     v_ = tyre_pts("Vorne links")
-    check("Reifen %s: Wulst = Felgenradius, Außenradius und Breite = Reifenmaße" % tid_, abs(np.hypot(v_[:, 1], v_[:, 2]).min() - dB["r_rim"]) < 0.004
+    outer_[tid_] = np.hypot(v_[:, 1], v_[:, 2]).max()
+    check("Reifen %s: Wulst = Felgenradius, Außenradius und Breite = Form des Originals" % tid_, abs(np.hypot(v_[:, 1], v_[:, 2]).min() - dB["r_rim"]) < 0.004
           and abs(np.hypot(v_[:, 1], v_[:, 2]).max() - dB["R"]) < 0.004 and abs((v_[:, 0].max() - v_[:, 0].min()) - dB["W"]) < 0.004, "%.3f/%.3f %.3f/%.3f" % (np.hypot(v_[:, 1], v_[:, 2]).max(), dB["R"], v_[:, 0].max() - v_[:, 0].min(), dB["W"]))
+check("Außendurchmesser ist je Reifen individuell (nicht alle gleich)", max(outer_.values()) - min(outer_.values()) > 0.02, str({k: round(v, 3) for k, v in outer_.items()}))
 c.tire_bundled = "pzero_sport"
+c.tire_keep_shape = False                                                                         # alte Abbildung: alle auf den Nenn-Außendurchmesser
+bpy.ops.felge3d.car_update()
+dN = carmod.wheel_dims(c, True)
+vN = tyre_pts("Vorne links")
+check("Option aus: Außenradius und Breite = Reifenmaße (Nenngröße)", abs(np.hypot(vN[:, 1], vN[:, 2]).max() - dN["R"]) < 0.004 and abs((vN[:, 0].max() - vN[:, 0].min()) - dN["W"]) < 0.004)
+c.tire_keep_shape = True
 bpy.ops.felge3d.car_update()
 ovb = overlaps()
 check("Felge steckt nicht in der Reifenflanke (mitgelieferter Reifen)", max(ovb.values()) < 0.2, str({k: round(v, 2) for k, v in ovb.items()}))
@@ -351,7 +370,9 @@ check("Update mit eigenem Reifen", r == {"FINISHED"})
 bpy.context.view_layer.update()
 tn = [o.name for o in bpy.data.collections[carmod.COLL_NAME].all_objects if o.name.startswith(tor.name) and "Vorne links" in o.name]
 check("eigener Reifen am Rad vorhanden", len(tn) == 1, str(tn))
-for nm_, dd in (("Vorne links", d19), ("Vorne rechts", d19), ("Hinten links", carmod.wheel_dims(c, False)), ("Hinten rechts", carmod.wheel_dims(c, False))):
+d19 = own_dims(True, bundled=False)
+d_rear = own_dims(False, bundled=False)
+for nm_, dd in (("Vorne links", d19), ("Vorne rechts", d19), ("Hinten links", d_rear), ("Hinten rechts", d_rear)):
     t_ = [o.name for o in bpy.data.collections[carmod.COLL_NAME].all_objects if o.name.startswith(tor.name) and nm_ in o.name]
     ro_, wd_ = tire_dims(t_[0]) if t_ else (0, 0)
     check("eigener Reifen %s: Radius und Breite" % nm_, abs(ro_ - dd["R"]) < 0.004 and abs(wd_ - dd["W"]) < 0.004, "%.3f/%.3f %.3f/%.3f" % (ro_, dd["R"], wd_, dd["W"]))
@@ -366,7 +387,7 @@ check("eigener Reifen: Mitte in der Radmitte", abs((v[:, 0].max() + v[:, 0].min(
 c.front_rim = 21
 check("Zollgröße geändert -> veraltet (eigener Reifen)", felge3d.car_is_stale(s, c))
 bpy.ops.felge3d.car_update()
-d21 = carmod.wheel_dims(c, True)
+d21 = own_dims(True, bundled=False)
 ro, wd = tire_dims([o.name for o in bpy.data.collections[carmod.COLL_NAME].all_objects if o.name.startswith(tor.name) and "Vorne links" in o.name][0])
 check("eigener Reifen passt sich an 21 Zoll an", abs(ro - d21["R"]) < 0.004, "%.3f / %.3f" % (ro, d21["R"]))
 check("Anker nach zweitem Update unverändert", tuple(anchor.location) == moved)
@@ -415,5 +436,29 @@ mat = bpy.data.materials["Felge3D | Bremse links"]
 muls = sorted(n.inputs[1].default_value for n in mat.node_tree.nodes if n.bl_idname == "ShaderNodeMath" and n.operation == "MULTIPLY")
 check("Sattel rot nach Update (R hoch, G/B niedrig)", len(muls) == 3 and muls[-1] > 0.5 and muls[0] < 0.05, str([round(v, 3) for v in muls]))
 check("Bremse-Startwerte = GT3 RS (408/380 mm, Dicke 36/30 mm)", abs(c.front_disc - 408) < 1e-6 and abs(c.rear_disc - 380) < 1e-6 and abs(c.front_disc_thickness - 36) < 1e-6 and abs(c.rear_disc_thickness - 30) < 1e-6, "%s / %s" % (c.front_disc, c.rear_disc))
+# Reifenbreite wirkt nur axial (Y): Außendurchmesser und Radmitte bleiben, für generierten und mitgelieferten Reifen
+c.tire_collection = None
+for src_ in ("GENERATED", "BUNDLED"):
+    c.tire_source = src_
+    c.front_width = 275
+    bpy.ops.felge3d.car_update()
+    bpy.context.view_layer.update()
+    z0 = c.car_anchor.location.z
+    t0 = [o for o in bpy.data.collections[carmod.COLL_NAME].all_objects if o.get("felge3d_part") == "tyre" and o.name.endswith("Vorne links")]
+    r0 = max(tire_dims(o.name)[0] for o in t0); w0 = max(tire_dims(o.name)[1] for o in t0)
+    c.front_width = 335
+    bpy.ops.felge3d.car_update()
+    bpy.context.view_layer.update()
+    t1 = [o for o in bpy.data.collections[carmod.COLL_NAME].all_objects if o.get("felge3d_part") == "tyre" and o.name.endswith("Vorne links")]
+    r1 = max(tire_dims(o.name)[0] for o in t1); w1 = max(tire_dims(o.name)[1] for o in t1)
+    check("Reifenbreite %s: nur Y – Außenradius gleich (%.3f / %.3f), Breite wächst (%.3f -> %.3f)" % (src_, r0, r1, w0, w1),
+          abs(r1 - r0) < 0.002 and w1 > w0 + 0.03)
+    check("Reifenbreite %s: Anker-Höhe (Z) unverändert" % src_, abs(c.car_anchor.location.z - z0) < 1e-6)
+    c.front_width = 275
+c.tire_source = "BUNDLED"
+bpy.ops.felge3d.car_update()
+check("Advanced Settings: Achsen- und Reifen-Panel sind Unterpanels", felge3d.FELGE3D_PT_car_axle.bl_parent_id == "FELGE3D_PT_car_adv"
+      and felge3d.FELGE3D_PT_car_extra.bl_parent_id == "FELGE3D_PT_car_adv" and felge3d.FELGE3D_PT_car_adv.bl_parent_id == "FELGE3D_PT_pkg"
+      and hasattr(bpy.types, "FELGE3D_PT_car_adv"))
 print("\nFehlgeschlagen:", bad)
 sys.exit(1 if bad else 0)

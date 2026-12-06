@@ -444,14 +444,23 @@ def pick(c, front, name):
     return getattr(c, ("front_" if front else "rear_") + name)
 
 
-def wheel_dims(c, front):
-    """Alle Maße eines Rads (Meter). rim_width_in = Felgenbreite inkl. Hornstärke für die Foto-Felge."""
+def wheel_dims(c, front, own_tire=None):
+    """Alle Maße eines Rads (Meter). rim_width_in = Felgenbreite inkl. Hornstärke für die Foto-Felge.
+    Die Reifenbreite wirkt nur axial (Y): die Flankenhöhe richtet sich nach der Standardbreite der Achse, nicht nach der eingestellten Breite
+    (sonst änderte sich beim Verstellen der Breite auch der Außendurchmesser in X/Z).
+    own_tire = Außenradius / Wulstradius des Original-Reifens: dann gibt der Reifen selbst die Höhe vor (Querschnitt-Einstellung entfällt)."""
     rim_in = pick(c, front, "rim")
     j_in = pick(c, front, "rim_width")
     W = pick(c, front, "width") / 1000.0
     asp = pick(c, front, "aspect") / 100.0
     r_rim = rim_in * 0.0254 / 2.0
-    h = W * asp
+    try:
+        W_ref = c.bl_rna.properties[("front_" if front else "rear_") + "width"].default / 1000.0
+    except Exception:
+        W_ref = W
+    h = W_ref * asp
+    if own_tire:
+        h = max((own_tire - 1.0) * r_rim, 0.03)
     R = r_rim + h
     ft = min(0.012, W * 0.04)
     fh = min(0.0175, h * 0.3)
